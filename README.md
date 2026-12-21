@@ -39,6 +39,8 @@
 - モダンブラウザ（Chrome / Safari / Edge / Firefox）
 - 音の確認にはステレオスピーカーまたはイヤホンを推奨（小型スピーカーでも聞こえやすい帯域に調整済み）
 
+日本語 | [English](./README_en.md)
+
 ## ライセンス
 
 MIT License（自由にお試し・改変してください）
