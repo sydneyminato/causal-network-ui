@@ -75,6 +75,8 @@
   button.ctrl.active { background: var(--accent); color: #0b1220; border-color: var(--accent); font-weight: 600; }
   button.ctrl.danger { background: rgba(255,69,58,0.16); border-color: var(--err); color: #ff9a94; }
   button.ctrl.danger:hover { background: rgba(255,69,58,0.28); }
+  button.ctrl.router { background: rgba(94,158,255,0.16); border-color: var(--accent); color: #a7cbff; }
+  button.ctrl.router:hover { background: rgba(94,158,255,0.28); }
   button.ctrl.pause { background: rgba(255,204,0,0.14); border-color: var(--warn); color: #ffe066; }
   button.ctrl.pause.paused { background: var(--warn); color: #1a1500; font-weight: 700; }
 
@@ -86,6 +88,14 @@
     box-shadow: 0 2px 10px rgba(52,199,89,0.35);
   }
   button.btn-fix:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  button.btn-router-fix {
+    flex: 1; background: var(--accent); color: #081529; border: none;
+    padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 700;
+    cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+    box-shadow: 0 2px 10px rgba(94,158,255,0.32);
+  }
+  button.btn-router-fix:hover { opacity: 0.9; transform: translateY(-1px); }
 
   button.btn-detail {
     background: #252a34; color: var(--text); border: 1px solid #3a414e;
@@ -220,6 +230,7 @@
     <div class="domain-tabs" id="domainTabs"></div>
     <div class="action-group">
       <button class="ctrl danger" id="btnGlitch" onclick="triggerIspGlitch()"></button>
+      <button class="ctrl router" id="btnRouter" onclick="rebootRouter()"></button>
       <button class="ctrl pause" id="btnPause" onclick="togglePause()"></button>
     </div>
   </div>
@@ -356,6 +367,20 @@ class NetworkAmbientAudio {
     osc.start(now); osc.stop(now + 0.16);
   }
   playGlitch() { this.ensureStarted(); this.playWarmClick(260, 0, 0.075); }
+  playRouterReboot() {
+    this.ensureStarted();
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(580, now + 0.14);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain); gain.connect(this.master);
+    osc.start(now); osc.stop(now + 0.17);
+  }
   playReset() {
     this.ensureStarted();
     if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
@@ -400,16 +425,22 @@ const i18n = {
       title: "ネットのどこで止まってるかマップ",
       subtitle: "新しい道（直通）は透明な音、古い道（変換あり）は少し丸い音で流れます。",
       btnGlitch: "ネットを繋ぐ会社で一瞬つまずかせる",
+      btnRouter: "ルーターを再起動（Amazonだけ復帰）",
       ttlLabel: "Macの記憶が残る時間（赤い印が消えるまで）",
       fixLabel: "記憶をリセットして直す",
+      routerFixLabel: "ルーター再起動",
       statusOk: (name) => `● ${name}：今はスムーズに開ける状態です`,
+      statusErrAmazon: (name) => `▲ ${name}：「1. 家の中」のネットを繋ぐ装置（ルーター）の再起動で直ります`,
       statusErr: (name) => `▲ ${name}：「1. 家の中」にある Macの記憶 で止まっています`,
-      descErr: "外の通り道も目的のサイトも無事ですが、Macの記憶に赤い印が残っています。「1. 家の中」にある緑のボタンでリセットするとすぐ戻ります。",
+      descErrAmazon: "Amazonは記憶を忘れるのが早いため、上の「ルーターを再起動」ボタンだけでも早めに復帰しやすいです。",
+      descErr: "外の通り道も目的のサイトも無事ですが、Macの記憶に赤い印が長く残っています。ルーターを再起動しても直らないため、「1. 家の中」の緑のボタンで記憶をリセットしてください。",
       faqSummary: "Q. なぜGoogleやYouTubeだけはつまずかないの？",
-      faqHtml: `<p style="margin:0 0 8px;"><strong>GoogleやYouTubeだけ特別扱いされているわけではなく、「通っている道」が違うからです。</strong></p><ul><li><strong>Google / YouTubeは「新しい専用道路（直通）」：</strong>同じGoogleの巨大基盤を使っているため、途中に変換所を挟まず、まっすぐあなたのスマホ / Macまで届きます。</li><li><strong>他のサイトは「古い道（変換あり）」：</strong>まだ古い仕組みを使っているサイトは、途中の「ネットを繋ぐ会社」にある変換所を通ります。ここが一瞬つまずくとエラーが起きます。</li><li><strong>「Macの記憶」が残ってしまう：</strong>その一瞬の失敗を「Macの記憶」が握りしめてしまうため、外の会社がすぐに復旧しても、<strong>「GoogleやYouTubeだけ開けるのに他は開けない」</strong>状態が起きます。</li></ul>`,
+      faqHtml: `<p style="margin:0 0 8px;"><strong>GoogleやYouTubeだけ特別扱いされているわけではなく、「通っている道」が違うからです。</strong></p><ul><li><strong>Google / YouTubeは「新しい専用道路（直通）」：</strong>同じGoogleの巨大基盤を使っているため、途中に変換所を挟まず、まっすぐあなたのスマホ / Macまで届きます。</li><li><strong>他のサイトは「古い道（変換あり）」：</strong>途中の「ネットを繋ぐ会社」にある変換所を通ります。ここが一瞬つまずくとエラーが起きます。</li><li><strong>「Amazon」と「Quora / Apple認証」の直り方の差：</strong>Amazonは記憶が短くルーター再起動だけでも早めに復帰しやすい一方、QuoraやApple認証は「Macの記憶」に失敗が長く残るため、端末側のリセットが必要になることがあります。</li></ul>`,
       logBoot: "準備OK。上のタブで Google / YouTube と Quora を切り替えると、音の違いが分かります。",
-      logGlitch: "ネットを繋ぐ会社が一瞬つまずきました。「1. 家の中」の緑のボタンで直せます。",
-      logRecovered: "ネットを繋ぐ会社は元に戻りました（でもMacの記憶に赤い印が残っています）。",
+      logGlitch: "ネットを繋ぐ会社が一瞬つまずきました。Amazonは「ルーター再起動」、QuoraやApple認証は「緑のボタン」で直せます。",
+      logRecovered: "ネットを繋ぐ会社は元に戻りました（でも家の中の記憶・中継層に赤い印が残っています）。",
+      logRouterFixed: "ルーターを再起動しました。Amazonは復帰しましたが、Quora / Apple認証はMacの記憶に失敗が残っています。",
+      logRouterNoop: "ルーターを再起動しました（現在、ルーター再起動だけで復帰する滞留はありません）。",
       logFlush: (name) => `${name} の失敗の記憶だけを消しました（赤い印をリセット）。`,
       logExpire: (name) => `${name} の記憶の期限が切れたので、ネットナビゲーターに聞き直して自動で戻りました。`,
       logPause: "動きと音を一時停止しました。",
@@ -419,16 +450,22 @@ const i18n = {
       title: "因果が見えるネットワークUI（構造モード）",
       subtitle: "IPv6直通は透明なサイン波、IPv4変換経由は倍音を含んだ丸い音で聴き分けられます。",
       btnGlitch: "ISPで一瞬揺らぎを起こす",
+      btnRouter: "ルーター再起動（層3リフレッシュ）",
       ttlLabel: "OSキャッシュ（鮮度 / 残りTTL）",
       fixLabel: "キャッシュ消去",
+      routerFixLabel: "ルーター再起動",
       statusOk: (name) => `● ${name}：正常に通信できています`,
-      statusErr: (name) => `▲ ${name}：OSキャッシュの境界線で止まっています`,
-      descErr: "ISPやサーバーが正常でも、赤いピーク（ネガティブキャッシュ）がOS層に残っています。「キャッシュ消去」ボタンを押してリセットできます。",
+      statusErrAmazon: (name) => `▲ ${name}：中継層（層3：ルーター）の再起動で早期復帰します`,
+      statusErr: (name) => `▲ ${name}：OSキャッシュ（層2）の境界線で止まっています`,
+      descErrAmazon: "AmazonはTTLが比較的短く、ルーター再起動によるセッション・中継層のリフレッシュだけで早期復帰しやすい状態です。",
+      descErr: "ISPやサーバーが正常でも、赤いピーク（ネガティブキャッシュ）がOS層に長く残っています。ルーター再起動だけでは消えないため「キャッシュ消去」ボタンを押してください。",
       faqSummary: "Q. なぜGoogle・YouTube（IPv6直通）だけは揺らぎの影響を受けにくいの？",
-      faqHtml: `<p style="margin:0 0 8px;"><strong>ネット全体の故障ではなく、「通るプロトコル経路」と「OSキャッシュ」の非対称性によるものです。</strong></p><ul><li><strong>IPv6ネイティブ直通：</strong>GoogleおよびYouTube等の大規模基盤はIPv6にネイティブ対応しており、ISP側のIPv4 over IPv6変換ゲートウェイ（AFTR等）をバイパスします。</li><li><strong>IPv4変換経路のボトルネック：</strong>変換装置を経由するサイトは、ゲートウェイの一時的な輻輳や揺らぎの影響を受けやすくなります。</li><li><strong>ネガティブキャッシュの残存：</strong>一度名前解決が失敗すると、OSのキャッシュ層が失敗記録をTTL満了まで保持するため、ISP復旧後も特定サイトだけ繋がらない状態が固定化されます。</li></ul>`,
+      faqHtml: `<p style="margin:0 0 8px;"><strong>ネット全体の故障ではなく、「通るプロトコル経路」と「層ごとの保持時間」の非対称性によるものです。</strong></p><ul><li><strong>IPv6ネイティブ直通：</strong>GoogleおよびYouTube等の大規模基盤はIPv6にネイティブ対応しており、ISP側のIPv4 over IPv6変換ゲートウェイ（AFTR等）をバイパスします。</li><li><strong>Amazon（早期復帰）：</strong>IPv4変換経由であってもTTLが短く、ルーター再起動によるセッション・中継層（層3）のリフレッシュだけで復帰しやすいのが特徴です。</li><li><strong>Quora / Apple認証（OSキャッシュ滞留）：</strong>ネガティブキャッシュの保持期間が長く、ルーターを再起動してもOS層（層2）にエラーが残り続けるため、局所的なキャッシュフラッシュが必要になります。</li></ul>`,
       logBoot: "起動完了。Google/YouTube(IPv6)とQuora/Amazon(IPv4)を切り替えて音色の違いを聴き比べてみてください。",
-      logGlitch: "ISP変換ゲートウェイで一時的な揺らぎ発生。IPv4経路のドメインがネガティブキャッシュをOS層に保持しました。",
-      logRecovered: "ISP層は正常に復旧（ただしOSキャッシュの失敗記録は赤いピークとして残存）。",
+      logGlitch: "ISP変換ゲートウェイで一時的な揺らぎ発生。Amazonは層3(ルーター再起動)、Quora/Apple認証は層2(OSキャッシュ消去)で復帰します。",
+      logRecovered: "ISP層は正常に復旧（ただし手元の層2・層3に赤いピークが残存）。",
+      logRouterFixed: "ルーターを再起動し層3をリフレッシュ。Amazonは復帰しましたが、Quora / Apple認証はOSキャッシュ層に残存しています。",
+      logRouterNoop: "ルーターを再起動しました（層3で解除できる滞留はありません）。",
       logFlush: (name) => `${name} のmDNSResponderキャッシュを局所リセット（ピーククリア）。`,
       logExpire: (name) => `${name} のTTL満了により再問い合わせを実行し、自動復旧しました。`,
       logPause: "シミュレーションと音響パルスを一時停止しました。",
@@ -448,16 +485,22 @@ const i18n = {
       title: "Causal Network Visualizer (Plain Mode)",
       subtitle: "New direct roads play a clear sine tone; older translated roads play a warmer rounded tone.",
       btnGlitch: "Cause a brief hiccup at Provider",
+      btnRouter: "Reboot Router (Fixes Amazon only)",
       ttlLabel: "Time Mac remembers the failure (until red dot clears)",
       fixLabel: "Clear Memory & Fix",
+      routerFixLabel: "Reboot Router",
       statusOk: (name) => `● ${name}: Connecting smoothly right now`,
+      statusErrAmazon: (name) => `▲ ${name}: Rebooting the Internet Box (Router) inside "1. Inside Home" fixes this`,
       statusErr: (name) => `▲ ${name}: Stuck inside "1. Inside Home" (Mac's Memory)`,
-      descErr: "The outside route and target site are both fine, but Mac's Memory is still holding onto a brief failure. Click the green button inside '1. Inside Home' to reset it.",
+      descErrAmazon: "Amazon forgets failures quickly, so simply clicking 'Reboot Router' brings it back early.",
+      descErr: "The outside route and target site are fine, but Mac's Memory still holds the failure. Rebooting the router won't clear it—click the green button inside '1. Inside Home'.",
       faqSummary: "Q. Why don't Google and YouTube stumble?",
-      faqHtml: `<p style="margin:0 0 8px;"><strong>Google and YouTube aren't receiving special treatment—they simply travel on a different kind of road.</strong></p><ul><li><strong>Google &amp; YouTube share a "New Direct Road" (IPv6):</strong> Running on the same massive infrastructure, traffic goes straight to your device without passing through translation gateways.</li><li><strong>Other sites use "Old Roads" (IPv4):</strong> Sites still relying on older addresses must pass through a translator at your internet provider, which can momentarily stumble under load.</li><li><strong>"Mac's Memory" holds the failure:</strong> Even after the provider recovers, your device remembers the brief hiccup—leaving you with the strange symptom where <strong>only Google and YouTube load while others fail</strong>.</li></ul>`,
+      faqHtml: `<p style="margin:0 0 8px;"><strong>Google and YouTube aren't receiving special treatment—they simply travel on a different kind of road.</strong></p><ul><li><strong>Google &amp; YouTube share a "New Direct Road" (IPv6):</strong> Running on the same massive infrastructure, traffic goes straight to your device without passing through translation gateways.</li><li><strong>Other sites use "Old Roads" (IPv4):</strong> Sites still relying on older addresses must pass through a translator at your internet provider, which can momentarily stumble under load.</li><li><strong>Different recovery paths:</strong> Amazon forgets quickly and often recovers just by rebooting the router, while Quora and Apple Auth tend to linger in Mac's Memory until cleared directly.</li></ul>`,
       logBoot: "Ready. Switch between Google / YouTube and Quora above to hear the difference in tones.",
-      logGlitch: "A brief hiccup occurred at the internet provider. Fix it using the green button inside '1. Inside Home'.",
-      logRecovered: "The internet provider has recovered (but Mac's Memory still holds the red peak dot).",
+      logGlitch: "Brief hiccup at provider. Reboot Router fixes Amazon; Quora/Apple Auth need the green Clear Memory button.",
+      logRecovered: "The internet provider has recovered (red peak dots remain locally).",
+      logRouterFixed: "Router rebooted. Amazon recovered, while Quora / Apple Auth remain stuck in Mac's Memory.",
+      logRouterNoop: "Router rebooted (no router-level stalls were active).",
       logFlush: (name) => `Cleared the failure memory for ${name} only (red dot reset).`,
       logExpire: (name) => `Memory timer expired for ${name}; re-checked with the Web Navigator and recovered automatically.`,
       logPause: "Paused simulation and audio pulses.",
@@ -467,16 +510,22 @@ const i18n = {
       title: "Causal Network Visualizer (Technical Mode)",
       subtitle: "IPv6 direct uses a pure sine wave; IPv4 translation uses a low-passed triangle wave.",
       btnGlitch: "Trigger brief ISP glitch",
+      btnRouter: "Reboot Router (Refresh L3)",
       ttlLabel: "OS Cache (Freshness / Remaining TTL)",
       fixLabel: "Flush Cache",
+      routerFixLabel: "Reboot Router",
       statusOk: (name) => `● ${name}: Connection healthy`,
-      statusErr: (name) => `▲ ${name}: Stalled at OS Cache boundary`,
-      descErr: "Even with a healthy ISP and remote server, a red peak (negative cache) remains in the OS layer. Click 'Flush Cache' to reset this domain locally.",
+      statusErrAmazon: (name) => `▲ ${name}: Recovers via Router Reboot (Layer 3 refresh)`,
+      statusErr: (name) => `▲ ${name}: Stalled at OS Cache boundary (Layer 2)`,
+      descErrAmazon: "With a relatively short TTL, Amazon typically recovers quickly from a router reboot refreshing the relay session.",
+      descErr: "Even with a healthy ISP and server, a red peak (negative cache) remains in the OS layer. Rebooting the router won't clear it—click 'Flush Cache'.",
       faqSummary: "Q. Why are Google & YouTube (IPv6 direct) unaffected by the glitch?",
-      faqHtml: `<p style="margin:0 0 8px;"><strong>Rather than a global outage, this is caused by asymmetry between protocol paths and OS caching.</strong></p><ul><li><strong>Native IPv6 Direct:</strong> Major infrastructures like Google and YouTube support IPv6 end-to-end, bypassing the ISP's IPv4-over-IPv6 translation gateway (e.g., AFTR).</li><li><strong>IPv4 Translation Bottleneck:</strong> Sites routed through translation gateways are more sensitive to momentary congestion or packet jitter.</li><li><strong>Negative Cache Persistence:</strong> Once a DNS lookup fails or times out, the OS resolver caches the negative result until TTL expires—freezing the outage for specific domains even after ISP recovery.</li></ul>`,
+      faqHtml: `<p style="margin:0 0 8px;"><strong>Rather than a global outage, this is caused by asymmetry between protocol paths and cache layers.</strong></p><ul><li><strong>Native IPv6 Direct:</strong> Major infrastructures like Google and YouTube support IPv6 end-to-end, bypassing the ISP's IPv4-over-IPv6 translation gateway (e.g., AFTR).</li><li><strong>Amazon (Early L3 Recovery):</strong> Despite using IPv4 translation, its shorter TTL lets a router reboot refresh the session and recover early.</li><li><strong>Quora / Apple Auth (L2 OS Cache Persistence):</strong> Longer negative cache retention keeps the failure pinned in the OS resolver even after a router reboot, requiring a local cache flush.</li></ul>`,
       logBoot: "Initialized. Compare Google/YouTube (IPv6) with Quora/Amazon (IPv4) to hear the route timbre difference.",
-      logGlitch: "Brief hiccup in ISP translation gateway. IPv4-routed domains stored negative cache entries in the OS layer.",
+      logGlitch: "Brief ISP gateway glitch. Amazon clears via Router Reboot (L3); Quora/Apple Auth require OS Cache Flush (L2).",
       logRecovered: "ISP layer recovered (negative cache entries remain as red peaks until TTL expires).",
+      logRouterFixed: "Router rebooted (L3 refreshed). Amazon recovered; Quora / Apple Auth remain cached in OS layer.",
+      logRouterNoop: "Router rebooted (no L3-recoverable stall active).",
       logFlush: (name) => `Locally flushed OS DNS cache for ${name} (peak cleared).`,
       logExpire: (name) => `TTL expired for ${name}; re-queried DNS and auto-recovered.`,
       logPause: "Paused simulation and audio pulses.",
@@ -487,38 +536,38 @@ const i18n = {
 
 const domains = {
   google: {
-    name: "Google", routeType: "ipv6", ttlMax: 30, cache: "ok", ttl: 30, isp: "ok",
+    name: "Google", routeType: "ipv6", fixVia: "none", ttlMax: 30, cache: "ok", ttl: 30, isp: "ok",
     label: {
       ja: { routeStruct: "IPv6 直通", routePlain: "新しい道（直通）", timbreStruct: "♪ サイン波（透明）", timbrePlain: "♪ 透明な音", noteStruct: "変換ゲートウェイを通らないため影響を受けにくい", notePlain: "寄り道や変換をしない道を通るため、つまずきにくいです。" },
       en: { routeStruct: "IPv6 Direct", routePlain: "New Road (Direct)", timbreStruct: "♪ Sine Wave (Pure)", timbrePlain: "♪ Clear Tone", noteStruct: "Bypasses translation gateways, avoiding transient glitches.", notePlain: "Travels directly without translation, so it rarely stumbles." }
     }
   },
   youtube: {
-    name: "YouTube", routeType: "ipv6", ttlMax: 30, cache: "ok", ttl: 30, isp: "ok",
+    name: "YouTube", routeType: "ipv6", fixVia: "none", ttlMax: 30, cache: "ok", ttl: 30, isp: "ok",
     label: {
       ja: { routeStruct: "IPv6 直通", routePlain: "新しい道（直通）", timbreStruct: "♪ サイン波（透明）", timbrePlain: "♪ 透明な音", noteStruct: "Googleと同じIPv6直通基盤のため、変換ゲートウェイの揺らぎを回避しやすい", notePlain: "Googleと同じ新しい直通道路を通っているため、つまずきにくいです。" },
       en: { routeStruct: "IPv6 Direct", routePlain: "New Road (Direct)", timbreStruct: "♪ Sine Wave (Pure)", timbrePlain: "♪ Clear Tone", noteStruct: "Shares Google's native IPv6 infrastructure, bypassing translation gateways.", notePlain: "Travels on the same new direct road as Google, so it rarely stumbles." }
     }
   },
   amazon: {
-    name: "Amazon", routeType: "ipv4", ttlMax: 10, cache: "ok", ttl: 10, isp: "ok",
+    name: "Amazon", routeType: "ipv4", fixVia: "router", ttlMax: 10, cache: "ok", ttl: 10, isp: "ok",
     label: {
-      ja: { routeStruct: "IPv4 変換経由", routePlain: "古い道（変換あり）", timbreStruct: "♪ 三角波+LPF（丸い音）", timbrePlain: "♪ 少し丸い音", noteStruct: "TTLが短いため、揺らぎを踏んでも比較的早く自動復帰する", notePlain: "Macの記憶を忘れるのが早い（10秒）ので、放っておいても早く戻ります。" },
-      en: { routeStruct: "IPv4 Translated", routePlain: "Old Road (Translated)", timbreStruct: "♪ Triangle+LPF (Warm)", timbrePlain: "♪ Warm Tone", noteStruct: "Short TTL allows relatively quick auto-recovery after a glitch.", notePlain: "Mac forgets failures quickly (10s), so it recovers fast on its own." }
+      ja: { routeStruct: "IPv4 変換経由", routePlain: "古い道（変換あり）", timbreStruct: "♪ 三角波+LPF（丸い音）", timbrePlain: "♪ 少し丸い音", noteStruct: "TTLが比較的短く、ルーター再起動によるセッション・中継層のリフレッシュだけで早期復帰しやすい", notePlain: "記憶を忘れるのが早いので、ネットを繋ぐ装置（ルーター）の再起動だけでも早めに直りやすいです。" },
+      en: { routeStruct: "IPv4 Translated", routePlain: "Old Road (Translated)", timbreStruct: "♪ Triangle+LPF (Warm)", timbrePlain: "♪ Warm Tone", noteStruct: "Short TTL allows early recovery via a router reboot refreshing the relay session.", notePlain: "Forgets failures quickly, so rebooting the router alone often brings it back early." }
     }
   },
   quora: {
-    name: "Quora", routeType: "ipv4", ttlMax: 45, cache: "ok", ttl: 45, isp: "ok",
+    name: "Quora", routeType: "ipv4", fixVia: "cache", ttlMax: 45, cache: "ok", ttl: 45, isp: "ok",
     label: {
-      ja: { routeStruct: "IPv4 変換経由", routePlain: "古い道（変換あり）", timbreStruct: "♪ 三角波+LPF（丸い音）", timbrePlain: "♪ 少し丸い音", noteStruct: "ネガティブキャッシュが残ると、ISP復旧後も繋がらないままになる", notePlain: "失敗の記憶を長め（45秒）に覚えているため、ネットを繋ぐ会社が戻っても開けないままになりやすいです。" },
-      en: { routeStruct: "IPv4 Translated", routePlain: "Old Road (Translated)", timbreStruct: "♪ Triangle+LPF (Warm)", timbrePlain: "♪ Warm Tone", noteStruct: "Lingering negative cache keeps the site unreachable even after ISP recovery.", notePlain: "Holds failure memory longer (45s), so it stays stuck even after the provider recovers." }
+      ja: { routeStruct: "IPv4 変換経由", routePlain: "古い道（変換あり）", timbreStruct: "♪ 三角波+LPF（丸い音）", timbrePlain: "♪ 少し丸い音", noteStruct: "ネガティブキャッシュの保持期間が長く、ルーター再起動後もOSキャッシュ層にエラーが残り続ける", notePlain: "失敗の記憶が長く残るため、装置を再起動しただけでは直らず、Macの記憶をリセットする必要があります。" },
+      en: { routeStruct: "IPv4 Translated", routePlain: "Old Road (Translated)", timbreStruct: "♪ Triangle+LPF (Warm)", timbrePlain: "♪ Warm Tone", noteStruct: "Longer negative cache persists in the OS layer even after a router reboot.", notePlain: "Failure memory lasts longer, so rebooting the router won't fix it—Mac's Memory must be cleared." }
     }
   },
   apple: {
-    name: "Apple Auth", routeType: "mixed", ttlMax: 40, cache: "ok", ttl: 40, isp: "ok",
+    name: "Apple Auth", routeType: "mixed", fixVia: "cache", ttlMax: 40, cache: "ok", ttl: 40, isp: "ok",
     label: {
-      ja: { routeStruct: "IPv4/v6 混在", routePlain: "混ざった道", timbreStruct: "♪ サイン波 → 丸い音", timbrePlain: "♪ 透明→丸い音", noteStruct: "OSの裏側で共有されるキャッシュのため、ブラウザ以外も同時に止まる", notePlain: "Mac全体で同じ記憶を使っているため、ブラウザ以外（設定画面など）も同時に止まります。" },
-      en: { routeStruct: "IPv4/v6 Mixed", routePlain: "Mixed Road", timbreStruct: "♪ Sine → Warm Tone", timbrePlain: "♪ Clear → Warm", noteStruct: "Shared OS-level cache affects system services outside the browser.", notePlain: "Shared across the whole Mac, so apps outside the browser pause too." }
+      ja: { routeStruct: "IPv4/v6 混在", routePlain: "混ざった道", timbreStruct: "♪ サイン波 → 丸い音", timbrePlain: "♪ 透明→丸い音", noteStruct: "OSの裏側で共有されるキャッシュのため、ルーター再起動後もブラウザ以外まで同時に止まる", notePlain: "Mac全体で同じ記憶を使っているため、装置を再起動してもブラウザ以外まで同時に止まります。" },
+      en: { routeStruct: "IPv4/v6 Mixed", routePlain: "Mixed Road", timbreStruct: "♪ Sine → Warm Tone", timbrePlain: "♪ Clear → Warm", noteStruct: "Shared OS-level cache keeps system services stalled even after a router reboot.", notePlain: "Shared across the whole Mac, so apps outside the browser stay stuck even after a router reboot." }
     }
   }
 };
@@ -542,6 +591,8 @@ function renderLogs() {
     if (item.type === "boot") msg = t.logBoot;
     else if (item.type === "glitch") msg = t.logGlitch;
     else if (item.type === "recovered") msg = t.logRecovered;
+    else if (item.type === "routerFixed") msg = t.logRouterFixed;
+    else if (item.type === "routerNoop") msg = t.logRouterNoop;
     else if (item.type === "flush") msg = t.logFlush(item.name);
     else if (item.type === "expire") msg = t.logExpire(item.name);
     else if (item.type === "pause") msg = t.logPause;
@@ -623,6 +674,20 @@ function triggerIspGlitch() {
     addLog("recovered");
     render();
   }, 2200);
+}
+
+// ルーター再起動：Amazonだけ復帰し、QuoraやApple認証はOSキャッシュに残る
+function rebootRouter() {
+  audio.ensureStarted();
+  const amz = domains.amazon;
+  const fixedAmazon = (amz.cache === "err");
+  if (fixedAmazon) {
+    amz.cache = "ok";
+    amz.ttl = amz.ttlMax;
+  }
+  audio.playRouterReboot();
+  addLog(fixedAmazon ? "routerFixed" : "routerNoop");
+  render();
 }
 
 function flushCurrentDomain() {
@@ -707,6 +772,7 @@ function render() {
   document.getElementById("appTitle").textContent = t.title;
   document.getElementById("appSubtitle").textContent = t.subtitle;
   document.getElementById("btnGlitch").textContent = t.btnGlitch;
+  document.getElementById("btnRouter").textContent = t.btnRouter;
   document.getElementById("ttlLabel").textContent = t.ttlLabel;
 
   const faqSum = document.getElementById("faqSummary");
@@ -721,13 +787,15 @@ function render() {
   const dispName = (current === "apple" && lang === "ja") ? "Apple認証" : d.name;
   const routeLabel = isStruct ? dl.routeStruct : dl.routePlain;
   const timbreLabel = isStruct ? dl.timbreStruct : dl.timbrePlain;
+  const isAmazonErr = (current === "amazon" && d.cache === "err");
+  const isCacheErr = (d.cache === "err" && d.fixVia === "cache");
 
   const detailsMap = {
     ja: isStruct ? {
       home: [
         { id: "n1", label: "層1", title: "クライアント", state: "ok", badge: "正常", detail: "アプリ / ブラウザ" },
-        { id: "cacheNodeDetail", label: "層2", title: "OSキャッシュ", state: d.cache, badge: d.cache === "ok" ? "正常" : "失敗を保持", detail: d.cache === "ok" ? L.cacheDetailOk(d.ttl, true) : "ネガティブキャッシュ残存", fixBtn: d.cache === "err" ? t.fixLabel : null },
-        { id: "n3", label: "層3", title: "Wi-Fiルーター", state: "ok", badge: "正常", detail: "自宅内リンク" }
+        { id: "cacheNodeDetail", label: "層2", title: "OSキャッシュ", state: isCacheErr ? "err" : "ok", badge: isCacheErr ? "失敗を保持" : "正常", detail: isCacheErr ? "ネガティブキャッシュ残存" : L.cacheDetailOk(d.ttl, true), fixBtn: isCacheErr ? t.fixLabel : null, fixType: "cache" },
+        { id: "n3", label: "層3", title: "Wi-Fiルーター", state: isAmazonErr ? "err" : "ok", badge: isAmazonErr ? "要リフレッシュ" : "正常", detail: isAmazonErr ? "再起動で復帰可能" : "自宅内リンク", fixBtn: isAmazonErr ? t.routerFixLabel : null, fixType: "router" }
       ],
       route: [
         { id: "n4", label: "層4", title: "ISP(変換)", state: d.isp, badge: d.isp === "ok" ? "通過" : "揺らぎ中", detail: routeLabel },
@@ -737,8 +805,8 @@ function render() {
     } : {
       home: [
         { id: "n1", label: "1", title: "あなたのスマホ / Mac", state: "ok", badge: "OK", detail: "今操作している端末" },
-        { id: "cacheNodeDetail", label: "2", title: "Macの記憶", state: d.cache, badge: d.cache === "ok" ? "問題なし" : "失敗を覚えている", detail: d.cache === "ok" ? L.cacheDetailOk(d.ttl, false) : "さっきのつまずきを保持中", fixBtn: d.cache === "err" ? t.fixLabel : null },
-        { id: "n3", label: "3", title: "ネットを繋ぐ装置", state: "ok", badge: "OK", detail: "おうちにある中継機" }
+        { id: "cacheNodeDetail", label: "2", title: "Macの記憶", state: isCacheErr ? "err" : "ok", badge: isCacheErr ? "失敗を覚えている" : "問題なし", detail: isCacheErr ? "さっきのつまずきを保持中" : L.cacheDetailOk(d.ttl, false), fixBtn: isCacheErr ? t.fixLabel : null, fixType: "cache" },
+        { id: "n3", label: "3", title: "ネットを繋ぐ装置", state: isAmazonErr ? "err" : "ok", badge: isAmazonErr ? "再起動で復旧" : "OK", detail: isAmazonErr ? "再起動で直りやすい状態" : "おうちにある中継機", fixBtn: isAmazonErr ? t.routerFixLabel : null, fixType: "router" }
       ],
       route: [
         { id: "n4", label: "4", title: "ネットを繋ぐ会社", state: d.isp, badge: d.isp === "ok" ? "スムーズ" : "一瞬つまずき", detail: routeLabel },
@@ -749,8 +817,8 @@ function render() {
     en: isStruct ? {
       home: [
         { id: "n1", label: "L1", title: "Client", state: "ok", badge: "OK", detail: "App / Browser" },
-        { id: "cacheNodeDetail", label: "L2", title: "OS Cache", state: d.cache, badge: d.cache === "ok" ? "OK" : "Stalled", detail: d.cache === "ok" ? L.cacheDetailOk(d.ttl, true) : "Negative cache held", fixBtn: d.cache === "err" ? t.fixLabel : null },
-        { id: "n3", label: "L3", title: "Wi-Fi Router", state: "ok", badge: "OK", detail: "Local link" }
+        { id: "cacheNodeDetail", label: "L2", title: "OS Cache", state: isCacheErr ? "err" : "ok", badge: isCacheErr ? "Stalled" : "OK", detail: isCacheErr ? "Negative cache held" : L.cacheDetailOk(d.ttl, true), fixBtn: isCacheErr ? t.fixLabel : null, fixType: "cache" },
+        { id: "n3", label: "L3", title: "Wi-Fi Router", state: isAmazonErr ? "err" : "ok", badge: isAmazonErr ? "Refresh L3" : "OK", detail: isAmazonErr ? "Recovers on reboot" : "Local link", fixBtn: isAmazonErr ? t.routerFixLabel : null, fixType: "router" }
       ],
       route: [
         { id: "n4", label: "L4", title: "ISP (Translation)", state: d.isp, badge: d.isp === "ok" ? "Pass" : "Jitter", detail: routeLabel },
@@ -760,8 +828,8 @@ function render() {
     } : {
       home: [
         { id: "n1", label: "1", title: "Your Phone / Mac", state: "ok", badge: "OK", detail: "Device you are using" },
-        { id: "cacheNodeDetail", label: "2", title: "Mac's Memory", state: d.cache, badge: d.cache === "ok" ? "Good" : "Remembers fail", detail: d.cache === "ok" ? L.cacheDetailOk(d.ttl, false) : "Holding brief hiccup", fixBtn: d.cache === "err" ? t.fixLabel : null },
-        { id: "n3", label: "3", title: "Internet Box (Router)", state: "ok", badge: "OK", detail: "Home relay box" }
+        { id: "cacheNodeDetail", label: "2", title: "Mac's Memory", state: isCacheErr ? "err" : "ok", badge: isCacheErr ? "Remembers fail" : "Good", detail: isCacheErr ? "Holding brief hiccup" : L.cacheDetailOk(d.ttl, false), fixBtn: isCacheErr ? t.fixLabel : null, fixType: "cache" },
+        { id: "n3", label: "3", title: "Internet Box (Router)", state: isAmazonErr ? "err" : "ok", badge: isAmazonErr ? "Reboot fixes" : "OK", detail: isAmazonErr ? "Reboot to recover" : "Home relay box", fixBtn: isAmazonErr ? t.routerFixLabel : null, fixType: "router" }
       ],
       route: [
         { id: "n4", label: "4", title: "Internet Provider", state: d.isp, badge: d.isp === "ok" ? "Smooth" : "Hiccup", detail: routeLabel },
@@ -772,13 +840,13 @@ function render() {
   }[lang];
 
   const groups = (lang === "ja") ? [
-    { id: "home", step: "1", title: isStruct ? "ローカル / 端末側" : "家の中", state: d.cache, badge: d.cache === "ok" ? (isStruct ? "正常" : "OK") : (isStruct ? "キャッシュ保持" : "ここで停止中"), desc: isStruct ? "クライアント・OSキャッシュ・ルーター" : "自分の手元で直せる場所", showFix: d.cache === "err" },
-    { id: "route", step: "2", title: isStruct ? "中継経路 / 名前解決" : "外の通り道", state: d.isp, badge: d.isp === "ok" ? (isStruct ? "通過" : "スムーズ") : (isStruct ? "揺らぎ中" : "一瞬つまずき"), desc: isStruct ? `ISP変換・DNS応答（${routeLabel}）` : "ネットを繋ぐ会社とナビゲーター", showFix: false },
-    { id: "site", step: "3", title: isStruct ? "リモートサーバー" : "目的のサイト", state: "ok", badge: isStruct ? "稼働中" : "開ける状態", desc: isStruct ? `${dispName} 側` : `${dispName} のお店（相手側）`, showFix: false }
+    { id: "home", step: "1", title: isStruct ? "ローカル / 端末側" : "家の中", state: d.cache, badge: d.cache === "ok" ? (isStruct ? "正常" : "OK") : (isAmazonErr ? (isStruct ? "層3で滞留" : "ルーターで復帰") : (isStruct ? "キャッシュ保持" : "ここで停止中")), desc: isStruct ? "クライアント・OSキャッシュ・ルーター" : "自分の手元で直せる場所", showCacheFix: isCacheErr, showRouterFix: isAmazonErr },
+    { id: "route", step: "2", title: isStruct ? "中継経路 / 名前解決" : "外の通り道", state: d.isp, badge: d.isp === "ok" ? (isStruct ? "通過" : "スムーズ") : (isStruct ? "揺らぎ中" : "一瞬つまずき"), desc: isStruct ? `ISP変換・DNS応答（${routeLabel}）` : "ネットを繋ぐ会社とナビゲーター", showCacheFix: false, showRouterFix: false },
+    { id: "site", step: "3", title: isStruct ? "リモートサーバー" : "目的のサイト", state: "ok", badge: isStruct ? "稼働中" : "開ける状態", desc: isStruct ? `${dispName} 側` : `${dispName} のお店（相手側）`, showCacheFix: false, showRouterFix: false }
   ] : [
-    { id: "home", step: "1", title: isStruct ? "Local / Client" : "Inside Home", state: d.cache, badge: d.cache === "ok" ? "OK" : (isStruct ? "Cached Fail" : "Stuck here"), desc: isStruct ? "Client, OS Cache, Router" : "Things you can fix yourself", showFix: d.cache === "err" },
-    { id: "route", step: "2", title: isStruct ? "Relay / DNS" : "Outside Route", state: d.isp, badge: d.isp === "ok" ? (isStruct ? "Pass" : "Smooth") : (isStruct ? "Jitter" : "Hiccup"), desc: isStruct ? `ISP Translation & DNS (${routeLabel})` : "Internet Provider & Navigator", showFix: false },
-    { id: "site", step: "3", title: isStruct ? "Remote Server" : "Target Site", state: "ok", badge: isStruct ? "Online" : "Open", desc: isStruct ? `${dispName} side` : `${dispName} itself`, showFix: false }
+    { id: "home", step: "1", title: isStruct ? "Local / Client" : "Inside Home", state: d.cache, badge: d.cache === "ok" ? "OK" : (isAmazonErr ? (isStruct ? "L3 Stall" : "Router fixes") : (isStruct ? "Cached Fail" : "Stuck here")), desc: isStruct ? "Client, OS Cache, Router" : "Things you can fix yourself", showCacheFix: isCacheErr, showRouterFix: isAmazonErr },
+    { id: "route", step: "2", title: isStruct ? "Relay / DNS" : "Outside Route", state: d.isp, badge: d.isp === "ok" ? (isStruct ? "Pass" : "Smooth") : (isStruct ? "Jitter" : "Hiccup"), desc: isStruct ? `ISP Translation & DNS (${routeLabel})` : "Internet Provider & Navigator", showCacheFix: false, showRouterFix: false },
+    { id: "site", step: "3", title: isStruct ? "Remote Server" : "Target Site", state: "ok", badge: isStruct ? "Online" : "Open", desc: isStruct ? `${dispName} side` : `${dispName} itself`, showCacheFix: false, showRouterFix: false }
   ];
 
   const row = document.getElementById("groupsRow");
@@ -790,6 +858,11 @@ function render() {
     let segs = "";
     for (let i = 0; i < 12; i++) segs += '<div class="led-seg"></div>';
 
+    let actionBtns = "";
+    if (g.showRouterFix) actionBtns += `<button class="btn-router-fix" onclick="rebootRouter()">${t.routerFixLabel}</button>`;
+    if (g.showCacheFix) actionBtns += `<button class="btn-fix" onclick="flushCurrentDomain()">${t.fixLabel}</button>`;
+    actionBtns += `<button class="btn-detail" onclick="toggleGroup('${g.id}')">${isExp ? L.closeDetail : L.openDetail}</button>`;
+
     el.innerHTML = `
       <div>
         <div class="group-top"><span class="group-step">${g.step}.</span><span class="badge">${g.badge}</span></div>
@@ -797,10 +870,7 @@ function render() {
         <div class="group-desc">${g.desc}</div>
       </div>
       <div>
-        <div class="card-actions">
-          ${g.showFix ? `<button class="btn-fix" onclick="flushCurrentDomain()">${t.fixLabel}</button>` : ""}
-          <button class="btn-detail" onclick="toggleGroup('${g.id}')">${isExp ? L.closeDetail : L.openDetail}</button>
-        </div>
+        <div class="card-actions">${actionBtns}</div>
         <div class="led-strip">${segs}</div>
       </div>
     `;
@@ -823,6 +893,14 @@ function render() {
     detailsMap[expandedGroup].forEach(n => {
       const el = document.createElement("div");
       el.className = `node ${n.state}`;
+      let fixHtml = "";
+      if (n.fixBtn) {
+        if (n.fixType === "router") {
+          fixHtml = `<button class="btn-router-fix" style="margin-top:8px;" onclick="rebootRouter()">${n.fixBtn}</button>`;
+        } else {
+          fixHtml = `<button class="btn-fix" style="margin-top:8px;" onclick="flushCurrentDomain()">${n.fixBtn}</button>`;
+        }
+      }
       el.innerHTML = `
         <div>
           <div class="node-label">${n.label}</div>
@@ -830,7 +908,7 @@ function render() {
           <div class="badge">${n.badge}</div>
           <div class="node-detail" id="${n.id}">${n.detail}</div>
         </div>
-        ${n.fixBtn ? `<button class="btn-fix" style="margin-top:8px;" onclick="flushCurrentDomain()">${n.fixBtn}</button>` : ""}
+        ${fixHtml}
       `;
       subGrid.appendChild(el);
     });
@@ -847,6 +925,10 @@ function render() {
     title.textContent = t.statusOk(dispName);
     title.style.color = "var(--ok)";
     desc.textContent = isStruct ? dl.noteStruct : dl.notePlain;
+  } else if (isAmazonErr) {
+    title.textContent = t.statusErrAmazon(dispName);
+    title.style.color = "var(--accent)";
+    desc.textContent = t.descErrAmazon;
   } else {
     title.textContent = t.statusErr(dispName);
     title.style.color = "var(--err)";
