@@ -6,7 +6,7 @@ A single-file HTML prototype that makes the hidden **causality behind everyday n
 
 ## Live Demo (GitHub Pages)
 
-- **URL:** `https://[your-username].github.io/[repository-name]/`
+- **URL:** `https://sydneyminato.github.io/causal-network-ui/`
 - *Note: Due to browser autoplay policies, audio starts automatically after your first click or tap anywhere on the page.*
 
 ## Key Features
