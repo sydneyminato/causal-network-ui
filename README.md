@@ -6,7 +6,7 @@
 
 ## デモ（GitHub Pages）
 
-- **公開URL:** `https://[あなたのユーザー名].github.io/[リポジトリ名]/`
+- **公開URL:** `https://sydneyminato.github.io/causal-network-ui/`
 - ※ ブラウザの自動再生制限により、最初に画面内のどこかをクリック（タップ）すると音が鳴り始めます。
 
 ## 主な特徴
