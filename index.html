@@ -405,9 +405,9 @@ const i18n = {
       statusOk: (name) => `● ${name}：今はスムーズに開ける状態です`,
       statusErr: (name) => `▲ ${name}：「1. 家の中」にある Macの記憶 で止まっています`,
       descErr: "外の通り道も目的のサイトも無事ですが、Macの記憶に赤い印が残っています。「1. 家の中」にある緑のボタンでリセットするとすぐ戻ります。",
-      faqSummary: "Q. なぜGoogleだけはつまずかないの？",
-      faqHtml: `<p style="margin:0 0 8px;"><strong>Googleだけ特別扱いされているわけではなく、「通っている道」が違うからです。</strong></p><ul><li><strong>Googleは「新しい専用道路（直通）」：</strong>途中に変換所を挟まず、まっすぐあなたのスマホ / Macまで届きます。</li><li><strong>他のサイトは「古い道（変換あり）」：</strong>まだ古い仕組みを使っているサイトは、途中の「ネットを繋ぐ会社」にある変換所を通ります。ここが一瞬つまずくとエラーが起きます。</li><li><strong>「Macの記憶」が残ってしまう：</strong>その一瞬の失敗を「Macの記憶」が握りしめてしまうため、外の会社がすぐに復旧しても、<strong>「Googleだけ開けるのに他は開けない」</strong>状態が起きます。</li></ul>`,
-      logBoot: "準備OK。上のタブで Google と Quora を切り替えると、音の違いが分かります。",
+      faqSummary: "Q. なぜGoogleやYouTubeだけはつまずかないの？",
+      faqHtml: `<p style="margin:0 0 8px;"><strong>GoogleやYouTubeだけ特別扱いされているわけではなく、「通っている道」が違うからです。</strong></p><ul><li><strong>Google / YouTubeは「新しい専用道路（直通）」：</strong>同じGoogleの巨大基盤を使っているため、途中に変換所を挟まず、まっすぐあなたのスマホ / Macまで届きます。</li><li><strong>他のサイトは「古い道（変換あり）」：</strong>まだ古い仕組みを使っているサイトは、途中の「ネットを繋ぐ会社」にある変換所を通ります。ここが一瞬つまずくとエラーが起きます。</li><li><strong>「Macの記憶」が残ってしまう：</strong>その一瞬の失敗を「Macの記憶」が握りしめてしまうため、外の会社がすぐに復旧しても、<strong>「GoogleやYouTubeだけ開けるのに他は開けない」</strong>状態が起きます。</li></ul>`,
+      logBoot: "準備OK。上のタブで Google / YouTube と Quora を切り替えると、音の違いが分かります。",
       logGlitch: "ネットを繋ぐ会社が一瞬つまずきました。「1. 家の中」の緑のボタンで直せます。",
       logRecovered: "ネットを繋ぐ会社は元に戻りました（でもMacの記憶に赤い印が残っています）。",
       logFlush: (name) => `${name} の失敗の記憶だけを消しました（赤い印をリセット）。`,
@@ -424,9 +424,9 @@ const i18n = {
       statusOk: (name) => `● ${name}：正常に通信できています`,
       statusErr: (name) => `▲ ${name}：OSキャッシュの境界線で止まっています`,
       descErr: "ISPやサーバーが正常でも、赤いピーク（ネガティブキャッシュ）がOS層に残っています。「キャッシュ消去」ボタンを押してリセットできます。",
-      faqSummary: "Q. なぜGoogle（IPv6直通）だけは揺らぎの影響を受けにくいの？",
-      faqHtml: `<p style="margin:0 0 8px;"><strong>ネット全体の故障ではなく、「通るプロトコル経路」と「OSキャッシュ」の非対称性によるものです。</strong></p><ul><li><strong>IPv6ネイティブ直通：</strong>Google等の大規模基盤はIPv6に完全対応しており、ISP側のIPv4 over IPv6変換ゲートウェイをバイパスします。</li><li><strong>IPv4変換経路のボトルネック：</strong>変換装置を経由するサイトは、ゲートウェイの一時的な輻輳や揺らぎの影響を受けやすくなります。</li><li><strong>ネガティブキャッシュの残存：</strong>一度名前解決が失敗すると、OSのキャッシュ層が失敗記録をTTL満了まで保持するため、ISP復旧後も特定サイトだけ繋がらない状態が固定化されます。</li></ul>`,
-      logBoot: "起動完了。Google(IPv6)とQuora/Amazon(IPv4)を切り替えて音色の違いを聴き比べてみてください。",
+      faqSummary: "Q. なぜGoogle・YouTube（IPv6直通）だけは揺らぎの影響を受けにくいの？",
+      faqHtml: `<p style="margin:0 0 8px;"><strong>ネット全体の故障ではなく、「通るプロトコル経路」と「OSキャッシュ」の非対称性によるものです。</strong></p><ul><li><strong>IPv6ネイティブ直通：</strong>GoogleおよびYouTube等の大規模基盤はIPv6にネイティブ対応しており、ISP側のIPv4 over IPv6変換ゲートウェイ（AFTR等）をバイパスします。</li><li><strong>IPv4変換経路のボトルネック：</strong>変換装置を経由するサイトは、ゲートウェイの一時的な輻輳や揺らぎの影響を受けやすくなります。</li><li><strong>ネガティブキャッシュの残存：</strong>一度名前解決が失敗すると、OSのキャッシュ層が失敗記録をTTL満了まで保持するため、ISP復旧後も特定サイトだけ繋がらない状態が固定化されます。</li></ul>`,
+      logBoot: "起動完了。Google/YouTube(IPv6)とQuora/Amazon(IPv4)を切り替えて音色の違いを聴き比べてみてください。",
       logGlitch: "ISP変換ゲートウェイで一時的な揺らぎ発生。IPv4経路のドメインがネガティブキャッシュをOS層に保持しました。",
       logRecovered: "ISP層は正常に復旧（ただしOSキャッシュの失敗記録は赤いピークとして残存）。",
       logFlush: (name) => `${name} のmDNSResponderキャッシュを局所リセット（ピーククリア）。`,
@@ -453,9 +453,9 @@ const i18n = {
       statusOk: (name) => `● ${name}: Connecting smoothly right now`,
       statusErr: (name) => `▲ ${name}: Stuck inside "1. Inside Home" (Mac's Memory)`,
       descErr: "The outside route and target site are both fine, but Mac's Memory is still holding onto a brief failure. Click the green button inside '1. Inside Home' to reset it.",
-      faqSummary: "Q. Why doesn't Google stumble?",
-      faqHtml: `<p style="margin:0 0 8px;"><strong>Google isn't receiving special treatment—it simply travels on a different kind of road.</strong></p><ul><li><strong>Google uses a "New Direct Road" (IPv6):</strong> Traffic goes straight to your device without passing through translation gateways.</li><li><strong>Other sites use "Old Roads" (IPv4):</strong> Sites still relying on older addresses must pass through a translator at your internet provider, which can momentarily stumble under load.</li><li><strong>"Mac's Memory" holds the failure:</strong> Even after the provider recovers, your device remembers the brief hiccup—leaving you with the strange symptom where <strong>only Google loads while others fail</strong>.</li></ul>`,
-      logBoot: "Ready. Switch between Google and Quora above to hear the difference in tones.",
+      faqSummary: "Q. Why don't Google and YouTube stumble?",
+      faqHtml: `<p style="margin:0 0 8px;"><strong>Google and YouTube aren't receiving special treatment—they simply travel on a different kind of road.</strong></p><ul><li><strong>Google &amp; YouTube share a "New Direct Road" (IPv6):</strong> Running on the same massive infrastructure, traffic goes straight to your device without passing through translation gateways.</li><li><strong>Other sites use "Old Roads" (IPv4):</strong> Sites still relying on older addresses must pass through a translator at your internet provider, which can momentarily stumble under load.</li><li><strong>"Mac's Memory" holds the failure:</strong> Even after the provider recovers, your device remembers the brief hiccup—leaving you with the strange symptom where <strong>only Google and YouTube load while others fail</strong>.</li></ul>`,
+      logBoot: "Ready. Switch between Google / YouTube and Quora above to hear the difference in tones.",
       logGlitch: "A brief hiccup occurred at the internet provider. Fix it using the green button inside '1. Inside Home'.",
       logRecovered: "The internet provider has recovered (but Mac's Memory still holds the red peak dot).",
       logFlush: (name) => `Cleared the failure memory for ${name} only (red dot reset).`,
@@ -472,9 +472,9 @@ const i18n = {
       statusOk: (name) => `● ${name}: Connection healthy`,
       statusErr: (name) => `▲ ${name}: Stalled at OS Cache boundary`,
       descErr: "Even with a healthy ISP and remote server, a red peak (negative cache) remains in the OS layer. Click 'Flush Cache' to reset this domain locally.",
-      faqSummary: "Q. Why is Google (IPv6 direct) unaffected by the glitch?",
-      faqHtml: `<p style="margin:0 0 8px;"><strong>Rather than a global outage, this is caused by asymmetry between protocol paths and OS caching.</strong></p><ul><li><strong>Native IPv6 Direct:</strong> Major infrastructures like Google support IPv6 end-to-end, bypassing the ISP's IPv4-over-IPv6 translation gateway (e.g., AFTR).</li><li><strong>IPv4 Translation Bottleneck:</strong> Sites routed through translation gateways are more sensitive to momentary congestion or packet jitter.</li><li><strong>Negative Cache Persistence:</strong> Once a DNS lookup fails or times out, the OS resolver caches the negative result until TTL expires—freezing the outage for specific domains even after ISP recovery.</li></ul>`,
-      logBoot: "Initialized. Compare Google (IPv6) with Quora/Amazon (IPv4) to hear the route timbre difference.",
+      faqSummary: "Q. Why are Google & YouTube (IPv6 direct) unaffected by the glitch?",
+      faqHtml: `<p style="margin:0 0 8px;"><strong>Rather than a global outage, this is caused by asymmetry between protocol paths and OS caching.</strong></p><ul><li><strong>Native IPv6 Direct:</strong> Major infrastructures like Google and YouTube support IPv6 end-to-end, bypassing the ISP's IPv4-over-IPv6 translation gateway (e.g., AFTR).</li><li><strong>IPv4 Translation Bottleneck:</strong> Sites routed through translation gateways are more sensitive to momentary congestion or packet jitter.</li><li><strong>Negative Cache Persistence:</strong> Once a DNS lookup fails or times out, the OS resolver caches the negative result until TTL expires—freezing the outage for specific domains even after ISP recovery.</li></ul>`,
+      logBoot: "Initialized. Compare Google/YouTube (IPv6) with Quora/Amazon (IPv4) to hear the route timbre difference.",
       logGlitch: "Brief hiccup in ISP translation gateway. IPv4-routed domains stored negative cache entries in the OS layer.",
       logRecovered: "ISP layer recovered (negative cache entries remain as red peaks until TTL expires).",
       logFlush: (name) => `Locally flushed OS DNS cache for ${name} (peak cleared).`,
@@ -491,6 +491,13 @@ const domains = {
     label: {
       ja: { routeStruct: "IPv6 直通", routePlain: "新しい道（直通）", timbreStruct: "♪ サイン波（透明）", timbrePlain: "♪ 透明な音", noteStruct: "変換ゲートウェイを通らないため影響を受けにくい", notePlain: "寄り道や変換をしない道を通るため、つまずきにくいです。" },
       en: { routeStruct: "IPv6 Direct", routePlain: "New Road (Direct)", timbreStruct: "♪ Sine Wave (Pure)", timbrePlain: "♪ Clear Tone", noteStruct: "Bypasses translation gateways, avoiding transient glitches.", notePlain: "Travels directly without translation, so it rarely stumbles." }
+    }
+  },
+  youtube: {
+    name: "YouTube", routeType: "ipv6", ttlMax: 30, cache: "ok", ttl: 30, isp: "ok",
+    label: {
+      ja: { routeStruct: "IPv6 直通", routePlain: "新しい道（直通）", timbreStruct: "♪ サイン波（透明）", timbrePlain: "♪ 透明な音", noteStruct: "Googleと同じIPv6直通基盤のため、変換ゲートウェイの揺らぎを回避しやすい", notePlain: "Googleと同じ新しい直通道路を通っているため、つまずきにくいです。" },
+      en: { routeStruct: "IPv6 Direct", routePlain: "New Road (Direct)", timbreStruct: "♪ Sine Wave (Pure)", timbrePlain: "♪ Clear Tone", noteStruct: "Shares Google's native IPv6 infrastructure, bypassing translation gateways.", notePlain: "Travels on the same new direct road as Google, so it rarely stumbles." }
     }
   },
   amazon: {
