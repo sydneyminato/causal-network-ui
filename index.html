@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>因果が見えるネットワークUI（FAQ付き・完全版）</title>
+<style>
+  :root {
+    --bg: #0f1114;
+    --panel: #181b20;
+    --sub-panel: #121519;
+    --border: #2a2f38;
+    --text: #e6e8ec;
+    --muted: #8b92a2;
+    --ok: #34c759;
+    --warn: #ffcc00;
+    --err: #ff453a;
+    --accent: #5e9eff;
+    --mode-bg: #1e232c;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; }
+  body {
+    margin: 0; padding: 24px;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .container { width: 100%; max-width: 980px; }
+
+  .header {
+    display: flex; flex-wrap: wrap; align-items: flex-start;
+    justify-content: space-between; gap: 12px; margin-bottom: 18px;
+  }
+  h1 { font-size: 1.25rem; margin: 0 0 6px; font-weight: 600; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin: 0; }
+
+  .header-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  .mode-switch {
+    display: inline-flex; background: var(--mode-bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 3px;
+  }
+  .mode-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 6px 14px; border-radius: 6px; font-size: 0.82rem; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-btn.active {
+    background: var(--accent); color: #0b1220; font-weight: 600;
+  }
+
+  button.audio-btn {
+    background: #1e232c; color: var(--muted); border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 8px; font-size: 0.82rem; cursor: pointer;
+    transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  button.audio-btn.on {
+    background: rgba(52,199,89,0.16); color: #84e89b; border-color: rgba(52,199,89,0.55);
+  }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    background: var(--panel); padding: 14px; border-radius: 10px;
+    border: 1px solid var(--border); margin-bottom: 20px;
+    align-items: center; justify-content: space-between;
+  }
+  .domain-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .action-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  button.ctrl {
+    background: #232730; color: var(--text); border: 1px solid var(--border);
+    padding: 8px 13px; border-radius: 6px; font-size: 0.85rem; cursor: pointer;
+    transition: all 0.15s; font-weight: 500;
+  }
+  button.ctrl:hover { background: #2d3340; }
+  button.ctrl.active { background: var(--accent); color: #0b1220; border-color: var(--accent); font-weight: 600; }
+  button.ctrl.danger { background: rgba(255,69,58,0.16); border-color: var(--err); color: #ff9a94; }
+  button.ctrl.danger:hover { background: rgba(255,69,58,0.28); }
+  button.ctrl.pause { background: rgba(255,204,0,0.14); border-color: var(--warn); color: #ffe066; }
+  button.ctrl.pause.paused { background: var(--warn); color: #1a1500; font-weight: 700; }
+
+  .card-actions {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px;
+  }
+  button.btn-fix {
+    flex: 1;
+    background: var(--ok); color: #071b0d; border: none;
+    padding: 8px 10px; border-radius: 6px; font-size: 0.82rem; font-weight: 700;
+    cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+    box-shadow: 0 2px 10px rgba(52,199,89,0.35);
+  }
+  button.btn-fix:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  button.btn-detail {
+    background: #252a34; color: var(--text); border: 1px solid #3a414e;
+    padding: 7px 11px; border-radius: 6px; font-size: 0.78rem;
+    cursor: pointer; transition: background 0.15s;
+  }
+  button.btn-detail:hover { background: #323947; }
+
+  .groups-row {
+    display: grid; grid-template-columns: 1fr 56px 1fr 56px 1fr;
+    align-items: stretch; gap: 6px; margin-bottom: 14px;
+  }
+  @media (max-width: 780px) {
+    .groups-row { grid-template-columns: 1fr; gap: 10px; }
+    .flow-bridge { transform: rotate(90deg); width: 48px; margin: 0 auto; }
+  }
+
+  .group-card {
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 12px; padding: 15px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .group-card.ok { border-color: rgba(52,199,89,0.42); }
+  .group-card.warn { border-color: var(--warn); box-shadow: 0 0 14px rgba(255,204,0,0.18); }
+  .group-card.err { border-color: var(--err); box-shadow: 0 0 18px rgba(255,69,58,0.32); }
+  .group-card.expanded { background: #1e222a; }
+
+  .group-top {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+  }
+  .group-step { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+  .group-title { font-size: 1.02rem; font-weight: 600; margin-bottom: 5px; }
+  .group-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.4; margin-bottom: 4px; }
+
+  .led-strip {
+    display: flex; gap: 3px; height: 5px; margin-top: 12px; position: relative;
+  }
+  .led-seg {
+    flex: 1; background: #22262f; border-radius: 2px; transition: background 0.1s;
+  }
+  .led-seg.lit-ok { background: #34c759; box-shadow: 0 0 5px rgba(52,199,89,0.45); }
+  .led-seg.lit-warn { background: #ffcc00; box-shadow: 0 0 5px rgba(255,204,0,0.45); }
+  .led-seg.lit-err { background: #ff453a; box-shadow: 0 0 6px rgba(255,69,58,0.65); }
+  .led-seg.peak-hold {
+    background: #ff453a !important;
+    box-shadow: 0 0 8px rgba(255,69,58,0.95) !important;
+  }
+
+  .flow-bridge {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 3px; padding: 6px 4px; background: #14171c;
+    border-radius: 99px; border: 1px solid var(--border);
+    align-self: center;
+  }
+  .flow-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #252932;
+    transition: background 0.1s, box-shadow 0.1s;
+  }
+  .flow-dot.on-ok { background: var(--ok); box-shadow: 0 0 6px rgba(52,199,89,0.8); }
+  .flow-dot.on-warn { background: var(--warn); box-shadow: 0 0 6px rgba(255,204,0,0.8); }
+  .flow-dot.on-err { background: var(--err); box-shadow: 0 0 7px rgba(255,69,58,0.9); }
+
+  .badge {
+    display: inline-block; font-size: 0.7rem; padding: 2px 8px; border-radius: 99px;
+    background: #232730; color: var(--muted);
+  }
+  .ok .badge { background: rgba(52,199,89,0.15); color: var(--ok); }
+  .warn .badge { background: rgba(255,204,0,0.15); color: var(--warn); }
+  .err .badge { background: rgba(255,69,58,0.18); color: var(--err); }
+
+  .detail-drawer {
+    background: var(--sub-panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 18px;
+    display: none;
+  }
+  .detail-drawer.open { display: block; }
+  .drawer-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; font-size: 0.85rem; color: var(--muted);
+  }
+  .sub-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;
+  }
+  .node {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 12px; text-align: center;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .node.ok { border-color: rgba(52,199,89,0.45); }
+  .node.warn { border-color: var(--warn); box-shadow: 0 0 12px rgba(255,204,0,0.18); }
+  .node.err { border-color: var(--err); box-shadow: 0 0 14px rgba(255,69,58,0.28); }
+  .node-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+  .node-title { font-size: 0.92rem; font-weight: 600; margin-bottom: 8px; line-height: 1.3; }
+  .node-detail { font-size: 0.76rem; color: var(--muted); margin: 8px 0; line-height: 1.35; }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px; margin-bottom: 16px;
+  }
+  .status-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .status-title { font-size: 1rem; font-weight: 600; }
+  .tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .route-tag { font-size: 0.75rem; padding: 3px 8px; border-radius: 4px; background: #232730; color: var(--muted); }
+  .timbre-tag { font-size: 0.75rem; padding: 3px 8px; border-radius: 4px; background: rgba(94,158,255,0.12); color: #8cb9ff; border: 1px solid rgba(94,158,255,0.25); }
+  .ttl-bar-bg {
+    height: 7px; background: #232730; border-radius: 4px; overflow: visible;
+    margin-top: 10px; position: relative;
+  }
+  .ttl-bar { height: 100%; background: var(--ok); width: 100%; border-radius: 4px; transition: width 0.25s linear, background 0.25s; }
+  .peak-marker {
+    position: absolute; top: -2px; width: 4px; height: 11px; border-radius: 2px;
+    background: #ff453a; box-shadow: 0 0 8px rgba(255,69,58,0.95);
+    display: none; transform: translateX(-50%);
+  }
+  .peak-marker.visible { display: block; }
+
+  .log { font-family: monospace; font-size: 0.78rem; color: var(--muted); max-height: 145px; overflow-y: auto; margin-top: 12px; line-height: 1.6; }
+  .log div { border-bottom: 1px solid rgba(255,255,255,0.04); padding: 2px 0; }
+
+  /* 折りたたみFAQ */
+  details.faq {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0;
+    overflow: hidden;
+  }
+  details.faq summary {
+    padding: 14px 16px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  details.faq summary:hover {
+    background: #1f232b;
+  }
+  details.faq summary::-webkit-details-marker {
+    display: none;
+  }
+  details.faq summary::after {
+    content: "▼ 詳しく見る";
+    font-size: 0.75rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  details.faq[open] summary::after {
+    content: "▲ 閉じる";
+  }
+  details.faq[open] summary {
+    border-bottom: 1px solid var(--border);
+  }
+  .faq-body {
+    padding: 16px;
+    font-size: 0.86rem;
+    color: #cdd2dc;
+    line-height: 1.7;
+    background: var(--sub-panel);
+  }
+  .faq-body ul {
+    margin: 8px 0 0;
+    padding-left: 20px;
+  }
+  .faq-body li {
+    margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1 id="appTitle"></h1>
+      <p class="subtitle" id="appSubtitle"></p>
+    </div>
+    <div class="header-right">
+      <button class="audio-btn on" id="btnAudio" onclick="toggleAudio()">
+        <span id="audioIcon">🔊</span>
+        <span id="audioLabel">サウンド ON</span>
+      </button>
+      <div class="mode-switch" role="group" aria-label="表示モード切替">
+        <button class="mode-btn active" id="btnPlain" onclick="setMode('plain')">日常語モード</button>
+        <button class="mode-btn" id="btnStruct" onclick="setMode('struct')">構造モード</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="domain-tabs" id="domainTabs"></div>
+    <div class="action-group">
+      <button class="ctrl danger" id="btnGlitch" onclick="triggerIspGlitch()"></button>
+      <button class="ctrl pause" id="btnPause" onclick="togglePause()">⏸ 動きを止める</button>
+    </div>
+  </div>
+
+  <div class="groups-row" id="groupsRow"></div>
+
+  <div class="detail-drawer" id="detailDrawer">
+    <div class="drawer-header">
+      <span id="drawerTitle">詳細</span>
+      <button class="btn-detail" onclick="toggleGroup(null)">× 閉じる</button>
+    </div>
+    <div class="sub-grid" id="subGrid"></div>
+  </div>
+
+  <div class="panel">
+    <div class="status-line">
+      <div class="status-title" id="statusTitle"></div>
+      <div class="tag-row">
+        <div class="route-tag" id="routeTag"></div>
+        <div class="timbre-tag" id="timbreTag"></div>
+      </div>
+    </div>
+    <div style="font-size:0.84rem; color:var(--muted); margin-top:6px; line-height:1.5;" id="statusDesc"></div>
+    <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--muted); margin-top:12px;">
+      <span id="ttlLabel"></span>
+      <span id="ttlText">--</span>
+    </div>
+    <div class="ttl-bar-bg">
+      <div class="ttl-bar" id="ttlBar"></div>
+      <div class="peak-marker" id="peakMarker" title="ピークホールド（失敗の記憶が残っている位置）"></div>
+    </div>
+    <div class="log" id="logBox"></div>
+  </div>
+
+  <!-- 折りたたみFAQ（モード連動） -->
+  <details class="faq" id="faqBox">
+    <summary id="faqSummary"></summary>
+    <div class="faq-body" id="faqBody"></div>
+  </details>
+</div>
+
+<script>
+/* =========================
+   Web Audio API（経路別の音色マッピング）
+   ========================= */
+class NetworkAmbientAudio {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.master = null;
+  }
+
+  ensureStarted() {
+    if (!this.enabled) return;
+    if (!this.ctx) {
+      this.init();
+    }
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  toggle() {
+    this.enabled = !this.enabled;
+    if (this.enabled) {
+      this.ensureStarted();
+      this.playSineClick(660, 0, 0.03);
+    }
+    return this.enabled;
+  }
+
+  init() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    this.ctx = new AudioCtx();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.14;
+    this.master.connect(this.ctx.destination);
+  }
+
+  playSineClick(freq = 920, pan = 0, duration = 0.025) {
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const panner = this.ctx.createStereoPanner();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    panner.pan.value = pan;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.32, now + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(panner);
+    panner.connect(this.master);
+    osc.start(now);
+    osc.stop(now + duration + 0.01);
+  }
+
+  playWarmClick(freq = 720, pan = 0, duration = 0.035) {
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    const panner = this.ctx.createStereoPanner();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(freq * 1.9, now);
+    filter.Q.value = 0.7;
+
+    panner.pan.value = pan;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.34, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(panner);
+    panner.connect(this.master);
+    osc.start(now);
+    osc.stop(now + duration + 0.01);
+  }
+
+  playRoutePulse(routeType) {
+    if (routeType === "ipv6") {
+      this.playSineClick(940, -0.55, 0.022);
+      setTimeout(() => this.playSineClick(1220, 0.55, 0.022), 160);
+    } else if (routeType === "ipv4") {
+      this.playWarmClick(680, -0.55, 0.038);
+      setTimeout(() => this.playWarmClick(860, 0.55, 0.038), 180);
+    } else {
+      this.playSineClick(900, -0.55, 0.024);
+      setTimeout(() => this.playWarmClick(820, 0.55, 0.036), 170);
+    }
+  }
+
+  playStallPulse(ttlRatio) {
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    const panner = this.ctx.createStereoPanner();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(146 + ttlRatio * 40, now);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(320 + ttlRatio * 260, now);
+
+    panner.pan.value = -0.6;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.32, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(panner);
+    panner.connect(this.master);
+
+    osc.start(now);
+    osc.stop(now + 0.16);
+  }
+
+  playGlitch() {
+    this.ensureStarted();
+    this.playWarmClick(260, 0, 0.075);
+  }
+
+  playReset() {
+    this.ensureStarted();
+    if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.12);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+}
+
+const audio = new NetworkAmbientAudio();
+
+document.addEventListener("pointerdown", () => {
+  audio.ensureStarted();
+}, { once: true });
+
+window.addEventListener("DOMContentLoaded", () => {
+  audio.ensureStarted();
+});
+
+function toggleAudio() {
+  const on = audio.toggle();
+  const btn = document.getElementById("btnAudio");
+  btn.classList.toggle("on", on);
+  document.getElementById("audioIcon").textContent = on ? "🔊" : "🔇";
+  document.getElementById("audioLabel").textContent = on ? "サウンド ON" : "サウンド OFF";
+}
+
+/* =========================
+   UI状態 & ロジック
+   ========================= */
+let mode = "plain";
+let current = "quora";
+let expandedGroup = null;
+let flowTick = 0;
+let isPaused = false;
+
+const uiText = {
+  struct: {
+    title: "因果が見えるネットワークUI（構造モード）",
+    subtitle: "IPv6直通は透明なサイン波、IPv4変換経由は倍音を含んだ丸い音で聴き分けられます。",
+    btnGlitch: "ISPで一瞬揺らぎを起こす",
+    ttlLabel: "OSキャッシュ（鮮度 / 残りTTL）",
+    faqSummary: "Q. なぜGoogle（IPv6直通）だけは揺らぎの影響を受けにくいの？",
+    faqHtml: `
+      <p style="margin:0 0 8px;"><strong>ネット全体の故障ではなく、「通るプロトコル経路」と「OSキャッシュ」の非対称性によるものです。</strong></p>
+      <ul>
+        <li><strong>IPv6ネイティブ直通：</strong>Google等の大規模基盤はIPv6に完全対応しており、ISP側のIPv4 over IPv6変換ゲートウェイ（AFTR等）をバイパスします。</li>
+        <li><strong>IPv4変換経路のボトルネック：</strong>変換装置を経由するサイトは、ゲートウェイの一時的な輻輳やパケット揺らぎの影響を受けやすくなります。</li>
+        <li><strong>ネガティブキャッシュの残存：</strong>一度タイムアウトや名前解決失敗が起きると、OSのキャッシュ層（mDNSResponder等）が失敗記録をTTL満了まで保持するため、ISP復旧後も「特定サイトだけ繋がらない」状態が固定化されます。</li>
+      </ul>
+    `,
+    logBoot: "起動完了。Google(IPv6)とQuora/Amazon(IPv4)を切り替えて音色の違いを聴き比べてみてください。",
+    logGlitch: "ISP変換ゲートウェイで一時的な揺らぎ発生。IPv4経路のドメインがネガティブキャッシュをOS層に保持しました。",
+    logRecovered: "ISP層は正常に復旧（ただしOSキャッシュの失敗記録は赤いピークとして残存）。",
+    logFlush: (name) => `${name} のmDNSResponderキャッシュを局所リセット（ピーククリア）。`,
+    logExpire: (name) => `${name} のTTL満了により再問い合わせを実行し、自動復旧しました。`,
+    logPause: "シミュレーションと音響パルスを一時停止しました。",
+    logResume: "シミュレーションと音響パルスを再開しました。"
+  },
+  plain: {
+    title: "ネットのどこで止まってるかマップ",
+    subtitle: "新しい道（直通）は透明な音、古い道（変換あり）は少し丸い音で流れます。",
+    btnGlitch: "ネットを繋ぐ会社で一瞬つまずかせる",
+    ttlLabel: "Macの記憶が残る時間（赤い印が消えるまで）",
+    faqSummary: "Q. なぜGoogleだけはつまずかないの？",
+    faqHtml: `
+      <p style="margin:0 0 8px;"><strong>Googleだけ特別扱いされているわけではなく、「通っている道」が違うからです。</strong></p>
+      <ul>
+        <li><strong>Googleは「新しい専用道路（直通）」：</strong>途中に変換所を挟まず、まっすぐあなたのスマホ / Macまで届きます。</li>
+        <li><strong>他のサイトは「古い道（変換あり）」：</strong>まだ古い仕組みを使っているサイトは、途中の「ネットを繋ぐ会社」にある変換所を通ります。ここが一瞬混んだりつまずいたりするとエラーが起きます。</li>
+        <li><strong>「Macの記憶」が残ってしまう：</strong>その一瞬の失敗を「Macの記憶」が握りしめてしまうため、外の会社がすぐに復旧しても、<strong>「Googleだけ開けるのに他は開けない」</strong>という不思議な状態が起きます。</li>
+      </ul>
+    `,
+    logBoot: "準備OK。上のタブで Google と Quora を切り替えると、音の違いが分かります。",
+    logGlitch: "ネットを繋ぐ会社が一瞬つまずきました。「1. 家の中」の緑のボタンで直せます。",
+    logRecovered: "ネットを繋ぐ会社は元に戻りました（でもMacの記憶に赤い印が残っています）。",
+    logFlush: (name) => `${name} の失敗の記憶だけを消しました（赤い印をリセット）。`,
+    logExpire: (name) => `${name} の記憶の期限が切れたので、ネットナビゲーターに聞き直して自動で戻りました。`,
+    logPause: "動きと音を一時停止しました。",
+    logResume: "動きと音を再開しました。"
+  }
+};
+
+const domains = {
+  google: {
+    name: "Google",
+    routeType: "ipv6",
+    routeStruct: "IPv6 直通", routePlain: "新しい道（直通）",
+    timbreStruct: "♪ サイン波（透明）", timbrePlain: "♪ 透明な音",
+    ttlMax: 30, cache: "ok", ttl: 30, isp: "ok",
+    noteStruct: "変換ゲートウェイを通らないため影響を受けにくい",
+    notePlain: "寄り道や変換をしない道を通るため、つまずきにくいです。"
+  },
+  amazon: {
+    name: "Amazon",
+    routeType: "ipv4",
+    routeStruct: "IPv4 変換経由", routePlain: "古い道（変換あり）",
+    timbreStruct: "♪ 三角波+LPF（丸い音）", timbrePlain: "♪ 少し丸い音",
+    ttlMax: 10, cache: "ok", ttl: 10, isp: "ok",
+    noteStruct: "TTLが短いため、揺らぎを踏んでも比較的早く自動復帰する",
+    notePlain: "Macの記憶を忘れるのが早い（10秒）ので、放っておいても早く戻ります。"
+  },
+  quora: {
+    name: "Quora",
+    routeType: "ipv4",
+    routeStruct: "IPv4 変換経由", routePlain: "古い道（変換あり）",
+    timbreStruct: "♪ 三角波+LPF（丸い音）", timbrePlain: "♪ 少し丸い音",
+    ttlMax: 45, cache: "ok", ttl: 45, isp: "ok",
+    noteStruct: "ネガティブキャッシュが残ると、ISP復旧後も繋がらないままになる",
+    notePlain: "失敗の記憶を長め（45秒）に覚えているため、ネットを繋ぐ会社が戻っても開けないままになりやすいです。"
+  },
+  apple: {
+    name: "Apple認証",
+    routeType: "mixed",
+    routeStruct: "IPv4/v6 混在", routePlain: "混ざった道",
+    timbreStruct: "♪ サイン波 → 丸い音", timbrePlain: "♪ 透明→丸い音",
+    ttlMax: 40, cache: "ok", ttl: 40, isp: "ok",
+    noteStruct: "OSの裏側で共有されるキャッシュのため、ブラウザ以外も同時に止まる",
+    notePlain: "Mac全体で同じ記憶を使っているため、ブラウザ以外（設定画面など）も同時に止まります。"
+  }
+};
+
+const logs = [];
+
+function addLog(type, name = "") {
+  const time = new Date().toLocaleTimeString("ja-JP");
+  logs.unshift({ time, type, name });
+  if (logs.length > 30) logs.pop();
+  renderLogs();
+}
+
+function renderLogs() {
+  const box = document.getElementById("logBox");
+  const t = uiText[mode];
+  box.innerHTML = "";
+  logs.forEach(item => {
+    const div = document.createElement("div");
+    let msg = "";
+    if (item.type === "boot") msg = t.logBoot;
+    else if (item.type === "glitch") msg = t.logGlitch;
+    else if (item.type === "recovered") msg = t.logRecovered;
+    else if (item.type === "flush") msg = t.logFlush(item.name);
+    else if (item.type === "expire") msg = t.logExpire(item.name);
+    else if (item.type === "pause") msg = t.logPause;
+    else if (item.type === "resume") msg = t.logResume;
+    div.textContent = `[${item.time}] ${msg}`;
+    box.appendChild(div);
+  });
+}
+
+function setMode(newMode) {
+  audio.ensureStarted();
+  mode = newMode;
+  document.getElementById("btnPlain").classList.toggle("active", mode === "plain");
+  document.getElementById("btnStruct").classList.toggle("active", mode === "struct");
+  render();
+  renderLogs();
+}
+
+function togglePause() {
+  audio.ensureStarted();
+  isPaused = !isPaused;
+  const btn = document.getElementById("btnPause");
+  btn.classList.toggle("paused", isPaused);
+  btn.textContent = isPaused ? "▶ 動きを再開" : "⏸ 動きを止める";
+  addLog(isPaused ? "pause" : "resume");
+  updateLightsOnly();
+}
+
+function toggleGroup(groupId) {
+  audio.ensureStarted();
+  expandedGroup = (expandedGroup === groupId) ? null : groupId;
+  render();
+}
+
+function renderTabs() {
+  const wrap = document.getElementById("domainTabs");
+  wrap.innerHTML = "";
+  Object.keys(domains).forEach(key => {
+    const btn = document.createElement("button");
+    btn.textContent = domains[key].name;
+    btn.className = "ctrl" + (key === current ? " active" : "");
+    btn.onclick = () => {
+      audio.ensureStarted();
+      current = key;
+      render();
+      const cur = domains[current];
+      if (cur.cache === "ok") {
+        audio.playRoutePulse(cur.routeType);
+      } else {
+        audio.playStallPulse(cur.ttl / cur.ttlMax);
+      }
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function triggerIspGlitch() {
+  audio.ensureStarted();
+  Object.keys(domains).forEach(key => {
+    const d = domains[key];
+    if (d.routeType === "ipv6") {
+      d.isp = "ok";
+    } else {
+      d.isp = "warn";
+      d.cache = "err";
+      d.ttl = d.ttlMax;
+    }
+  });
+  audio.playGlitch();
+  addLog("glitch");
+  render();
+  setTimeout(() => {
+    Object.keys(domains).forEach(k => domains[k].isp = "ok");
+    addLog("recovered");
+    render();
+  }, 2200);
+}
+
+function flushCurrentDomain() {
+  audio.ensureStarted();
+  const d = domains[current];
+  d.cache = "ok";
+  d.ttl = d.ttlMax;
+  audio.playReset();
+  addLog("flush", d.name);
+  render();
+}
+
+function updateLightsOnly() {
+  const d = domains[current];
+  const ttlRatio = Math.max(0, Math.min(1, d.ttl / d.ttlMax));
+  const states = [d.cache, d.isp, "ok"];
+
+  document.querySelectorAll(".led-strip").forEach((strip, gIdx) => {
+    const state = states[gIdx] || "ok";
+    const isStalledPeak = (gIdx === 0 && d.cache === "err");
+    const segs = strip.querySelectorAll(".led-seg");
+    const count = segs.length;
+    const peakIdx = Math.max(0, Math.min(count - 1, Math.round(ttlRatio * (count - 1))));
+
+    segs.forEach((seg, i) => {
+      seg.className = "led-seg";
+      if (state === "ok") {
+        const wave = (flowTick + i) % 6;
+        if (wave === 0 || wave === 1) seg.classList.add("lit-ok");
+      } else if (state === "warn") {
+        if (i % 2 === flowTick % 2) seg.classList.add("lit-warn");
+      } else if (state === "err") {
+        if (i < peakIdx) seg.classList.add("lit-err");
+      }
+      if (isStalledPeak && i === peakIdx) seg.classList.add("peak-hold");
+    });
+  });
+
+  document.querySelectorAll(".flow-bridge").forEach((bridge, bIdx) => {
+    const state = (bIdx === 0) ? d.isp : "ok";
+    const stalledLeft = (d.cache === "err");
+    const dots = bridge.querySelectorAll(".flow-dot");
+    dots.forEach((dot, i) => {
+      dot.className = "flow-dot";
+      if (stalledLeft) {
+        if (i === 0) dot.classList.add("on-err");
+      } else if (state === "warn") {
+        if (i === flowTick % 4) dot.classList.add("on-warn");
+      } else {
+        if (i === flowTick % 4) dot.classList.add("on-ok");
+      }
+    });
+  });
+}
+
+function updateTtlOnly() {
+  const d = domains[current];
+  const ttlRatio = Math.max(0, Math.min(1, d.ttl / d.ttlMax));
+  const pct = Math.max(0, Math.min(100, ttlRatio * 100));
+
+  const bar = document.getElementById("ttlBar");
+  if (bar) {
+    bar.style.width = `${pct}%`;
+    bar.style.background = d.cache === "ok" ? "var(--ok)" : "var(--err)";
+  }
+  const peak = document.getElementById("peakMarker");
+  if (peak) {
+    peak.classList.toggle("visible", d.cache === "err");
+    peak.style.left = `${pct}%`;
+  }
+  const ttlText = document.getElementById("ttlText");
+  if (ttlText) {
+    ttlText.textContent = mode === "struct" ? `${d.ttl}s / ${d.ttlMax}s` : `あと ${d.ttl}秒`;
+  }
+  const nodeDetail = document.getElementById("cacheNodeDetail");
+  if (nodeDetail && d.cache === "ok") {
+    nodeDetail.textContent = mode === "struct" ? `残り ${d.ttl}秒` : `あと ${d.ttl}秒で更新`;
+  }
+}
+
+function render() {
+  const t = uiText[mode];
+  document.getElementById("appTitle").textContent = t.title;
+  document.getElementById("appSubtitle").textContent = t.subtitle;
+  document.getElementById("btnGlitch").textContent = t.btnGlitch;
+  document.getElementById("ttlLabel").textContent = t.ttlLabel;
+  document.getElementById("faqSummary").textContent = t.faqSummary;
+  document.getElementById("faqBody").innerHTML = t.faqHtml;
+
+  renderTabs();
+  const d = domains[current];
+  const routeLabel = mode === "struct" ? d.routeStruct : d.routePlain;
+  const timbreLabel = mode === "struct" ? d.timbreStruct : d.timbrePlain;
+
+  const detailsMap = mode === "struct" ? {
+    home: [
+      { id: "n1", label: "層1", title: "クライアント", state: "ok", badge: "正常", detail: "アプリ / ブラウザ" },
+      { id: "cacheNodeDetail", label: "層2", title: "OSキャッシュ", state: d.cache, badge: d.cache === "ok" ? "正常" : "失敗を保持", detail: d.cache === "ok" ? `残り ${d.ttl}秒` : "ネガティブキャッシュ残存", fixBtn: d.cache === "err" ? "キャッシュをリセット" : null },
+      { id: "n3", label: "層3", title: "Wi-Fiルーター", state: "ok", badge: "正常", detail: "自宅内リンク" }
+    ],
+    route: [
+      { id: "n4", label: "層4", title: "ISP(変換)", state: d.isp, badge: d.isp === "ok" ? "通過" : "揺らぎ中", detail: routeLabel },
+      { id: "n5", label: "層5", title: "DNSサーバー", state: d.isp === "warn" ? "warn" : "ok", badge: d.isp === "warn" ? "遅延" : "応答あり", detail: "名前解決" }
+    ],
+    site: [
+      { id: "n6", label: "層6", title: "サーバー", state: "ok", badge: "稼働中", detail: d.name }
+    ]
+  } : {
+    home: [
+      { id: "n1", label: "1", title: "あなたのスマホ / Mac", state: "ok", badge: "OK", detail: "今操作している端末" },
+      { id: "cacheNodeDetail", label: "2", title: "Macの記憶", state: d.cache, badge: d.cache === "ok" ? "問題なし" : "失敗を覚えている", detail: d.cache === "ok" ? `あと ${d.ttl}秒で更新` : "さっきのつまずきを保持中", fixBtn: d.cache === "err" ? "記憶をリセットして直す" : null },
+      { id: "n3", label: "3", title: "ネットを繋ぐ装置", state: "ok", badge: "OK", detail: "おうちにある中継機" }
+    ],
+    route: [
+      { id: "n4", label: "4", title: "ネットを繋ぐ会社", state: d.isp, badge: d.isp === "ok" ? "スムーズ" : "一瞬つまずき", detail: routeLabel },
+      { id: "n5", label: "5", title: "ネットナビゲーター", state: d.isp === "warn" ? "warn" : "ok", badge: d.isp === "warn" ? "返事待ち" : "OK", detail: "サイトへの道案内" }
+    ],
+    site: [
+      { id: "n6", label: "6", title: "目的のサイト", state: "ok", badge: "開ける状態", detail: d.name }
+    ]
+  };
+
+  const groups = [
+    {
+      id: "home", step: "1",
+      title: mode === "struct" ? "ローカル / 端末側" : "家の中",
+      state: d.cache,
+      badge: d.cache === "ok" ? (mode === "struct" ? "正常" : "OK") : (mode === "struct" ? "キャッシュ保持" : "ここで停止中"),
+      desc: mode === "struct" ? "クライアント・OSキャッシュ・ルーター" : "自分の手元で直せる場所",
+      showFix: d.cache === "err"
+    },
+    {
+      id: "route", step: "2",
+      title: mode === "struct" ? "中継経路 / 名前解決" : "外の通り道",
+      state: d.isp,
+      badge: d.isp === "ok" ? (mode === "struct" ? "通過" : "スムーズ") : (mode === "struct" ? "揺らぎ中" : "一瞬つまずき"),
+      desc: mode === "struct" ? `ISP変換・DNS応答（${routeLabel}）` : "ネットを繋ぐ会社とナビゲーター",
+      showFix: false
+    },
+    {
+      id: "site", step: "3",
+      title: mode === "struct" ? "リモートサーバー" : "目的のサイト",
+      state: "ok",
+      badge: mode === "struct" ? "稼働中" : "開ける状態",
+      desc: mode === "struct" ? `${d.name} 側` : `${d.name} のお店（相手側）`,
+      showFix: false
+    }
+  ];
+
+  const row = document.getElementById("groupsRow");
+  row.innerHTML = "";
+  groups.forEach((g, idx) => {
+    const el = document.createElement("div");
+    el.className = `group-card ${g.state} ${expandedGroup === g.id ? "expanded" : ""}`;
+    const isExp = expandedGroup === g.id;
+    const fixLabel = mode === "struct" ? "キャッシュ消去" : "記憶をリセットして直す";
+
+    let segs = "";
+    for (let i = 0; i < 12; i++) segs += '<div class="led-seg"></div>';
+
+    el.innerHTML = `
+      <div>
+        <div class="group-top">
+          <span class="group-step">${g.step}.</span>
+          <span class="badge">${g.badge}</span>
+        </div>
+        <div class="group-title">${g.title}</div>
+        <div class="group-desc">${g.desc}</div>
+      </div>
+      <div>
+        <div class="card-actions">
+          ${g.showFix ? `<button class="btn-fix" onclick="flushCurrentDomain()">${fixLabel}</button>` : ""}
+          <button class="btn-detail" onclick="toggleGroup('${g.id}')">${isExp ? "▲ 閉じる" : "▼ 中身を見る"}</button>
+        </div>
+        <div class="led-strip">${segs}</div>
+      </div>
+    `;
+    row.appendChild(el);
+    if (idx < 2) {
+      const bridge = document.createElement("div");
+      bridge.className = "flow-bridge";
+      bridge.innerHTML = '<div class="flow-dot"></div><div class="flow-dot"></div><div class="flow-dot"></div><div class="flow-dot"></div>';
+      row.appendChild(bridge);
+    }
+  });
+
+  const drawer = document.getElementById("detailDrawer");
+  const subGrid = document.getElementById("subGrid");
+  const drawerTitle = document.getElementById("drawerTitle");
+  if (expandedGroup && detailsMap[expandedGroup]) {
+    drawer.classList.add("open");
+    const targetGroup = groups.find(x => x.id === expandedGroup);
+    drawerTitle.textContent = `「${targetGroup.step}. ${targetGroup.title}」の中身`;
+    subGrid.innerHTML = "";
+    detailsMap[expandedGroup].forEach(n => {
+      const el = document.createElement("div");
+      el.className = `node ${n.state}`;
+      el.innerHTML = `
+        <div>
+          <div class="node-label">${n.label}</div>
+          <div class="node-title">${n.title}</div>
+          <div class="badge">${n.badge}</div>
+          <div class="node-detail" id="${n.id}">${n.detail}</div>
+        </div>
+        ${n.fixBtn ? `<button class="btn-fix" style="margin-top:8px;" onclick="flushCurrentDomain()">${n.fixBtn}</button>` : ""}
+      `;
+      subGrid.appendChild(el);
+    });
+  } else {
+    drawer.classList.remove("open");
+  }
+
+  const title = document.getElementById("statusTitle");
+  const desc = document.getElementById("statusDesc");
+  document.getElementById("routeTag").textContent = routeLabel;
+  document.getElementById("timbreTag").textContent = timbreLabel;
+
+  if (d.cache === "ok") {
+    title.textContent = mode === "struct"
+      ? `● ${d.name}：正常に通信できています`
+      : `● ${d.name}：今はスムーズに開ける状態です`;
+    title.style.color = "var(--ok)";
+    desc.textContent = mode === "struct" ? d.noteStruct : d.notePlain;
+  } else {
+    title.textContent = mode === "struct"
+      ? `▲ ${d.name}：OSキャッシュの境界線で止まっています`
+      : `▲ ${d.name}：「1. 家の中」にある Macの記憶 で止まっています`;
+    title.style.color = "var(--err)";
+    desc.textContent = mode === "struct"
+      ? "ISPやサーバーが正常でも、赤いピーク（ネガティブキャッシュ）がOS層に残っています。「キャッシュ消去」ボタンを押してリセットできます。"
+      : "外の通り道も目的のサイトも無事ですが、Macの記憶に赤い印が残っています。「1. 家の中」にある緑の「記憶をリセットして直す」ボタンを押すとすぐ戻ります。";
+  }
+
+  updateTtlOnly();
+  updateLightsOnly();
+}
+
+setInterval(() => {
+  if (isPaused) return;
+  flowTick++;
+  updateLightsOnly();
+}, 250);
+
+setInterval(() => {
+  if (isPaused) return;
+  let stateChanged = false;
+  Object.keys(domains).forEach(k => {
+    const d = domains[k];
+    if (d.ttl > 0) {
+      d.ttl--;
+    } else {
+      if (d.cache === "err") {
+        addLog("expire", d.name);
+        stateChanged = true;
+      }
+      d.cache = "ok";
+      d.ttl = d.ttlMax;
+    }
+  });
+
+  const cur = domains[current];
+  if (cur.cache === "ok") {
+    audio.playRoutePulse(cur.routeType);
+  } else {
+    audio.playStallPulse(cur.ttl / cur.ttlMax);
+  }
+
+  if (stateChanged) {
+    render();
+  } else {
+    updateTtlOnly();
+    updateLightsOnly();
+  }
+}, 1000);
+
+addLog("boot");
+render();
+</script>
+</body>
+</html>
